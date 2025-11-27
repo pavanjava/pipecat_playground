@@ -1,0 +1,5 @@
+pipecat-ai[webrtc,daily,silero,deepgram,openai,cartesia,local-smart-turn-v3,runner]
+pipecat-ai-cli
+pipecat-ai
+torch
+certifi>=2025.11.12
