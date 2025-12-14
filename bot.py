@@ -2,6 +2,10 @@ import os
 
 from dotenv import load_dotenv
 from loguru import logger
+from pipecat.adapters.schemas.tools_schema import ToolsSchema
+
+from prompts import SYSTEM_PROMPT
+from tool import retrieve_leukemia_knowledge_base
 
 print("🚀 Starting Pipecat bot...")
 print("⏳ Loading models and imports (20 seconds, first run only)\n")
@@ -30,13 +34,19 @@ from pipecat.runner.utils import create_transport
 from pipecat.services.cartesia.tts import CartesiaTTSService
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.ollama.llm import OLLamaLLMService
-# from pipecat.services.openai.llm import OpenAILLMService
+from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.transports.base_transport import BaseTransport, TransportParams
 from pipecat.transports.daily.transport import DailyParams
 
 logger.info("✅ All components loaded successfully!")
 
 load_dotenv(override=True)
+
+# query = "How does the blast percentage differ between acute and chronic leukemia?"
+# query = "What chromosomal translocation defines CML, and what genes are involved?"
+
+# Create a tools schema, passing your function directly to it
+tools = ToolsSchema(standard_tools=[retrieve_leukemia_knowledge_base])
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     logger.info(f"Starting bot")
@@ -48,17 +58,25 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
         voice_id="71a7ad14-091c-4e8e-a314-022ece01c121",  # British Reading Lady
     )
 
-    # llm = OpenAILLMService(api_key=os.getenv("OPENAI_API_KEY"))
-    llm = OLLamaLLMService(model="granite3.2-vision:latest")
+    llm = OpenAILLMService(model="gpt-4o")
+    # llm = OpenAILLMService(base_url="https://api.venice.ai/api/v1", model="openai-gpt-oss-120b")
+    # llm = OLLamaLLMService(model="granite3.2-vision:latest")
+
+    # Register the function
+    llm.register_function(
+        "retrieve_leukemia_knowledge_base",
+        retrieve_leukemia_knowledge_base,
+        cancel_on_interruption=True,  # Cancel if user interrupts (default: True)
+    )
 
     messages = [
         {
             "role": "system",
-            "content": "You are a friendly AI assistant. Respond naturally and keep your answers conversational.",
+            "content": SYSTEM_PROMPT
         },
     ]
 
-    context = LLMContext(messages)
+    context = LLMContext(messages=messages, tools=tools)
     context_aggregator = LLMContextAggregatorPair(context)
 
     rtvi = RTVIProcessor(config=RTVIConfig(config=[]))
@@ -90,7 +108,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     async def on_client_connected(transport, client):
         logger.info(f"Client connected")
         # Kick off the conversation.
-        messages.append({"role": "system", "content": "Say hello and briefly introduce yourself."})
+        messages.append({"role": "system", "content": "Say hello and briefly introduce yourself that you are a Leukemia Specialist and you can help from the domain of Leukemia."})
         await task.queue_frames([LLMRunFrame()])
 
     @transport.event_handler("on_client_disconnected")
@@ -128,4 +146,5 @@ async def bot(runner_args: RunnerArguments):
 
 if __name__ == "__main__":
     from pipecat.runner.run import main
+
     main()

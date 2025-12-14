@@ -1,5 +1,22 @@
+pipecat
 pipecat-ai[webrtc,daily,silero,deepgram,openai,cartesia,local-smart-turn-v3,runner]
 pipecat-ai-cli
 pipecat-ai
 torch
 certifi>=2025.11.12
+deepeval>=3.7.5
+
+# LlamaIndex for vector storage and indexing
+llama-index-core>=0.14.7
+llama-index-llms-openai>=0.6.7
+llama-index-embeddings-openai>=0.5.1
+llama-index-embeddings-google-genai>=0.3.1
+llama-index-embeddings-ollama>=0.8.4
+llama-index-vector-stores-qdrant>=0.9.0
+llama-index-embeddings-fastembed>=0.5.0
+
+# vector serch engine
+qdrant-client>=1.16.2
+
+#embedding
+fastembed>=0.7.3
